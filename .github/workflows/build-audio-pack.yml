@@ -1,4 +1,4 @@
-name: Build Voxify Studio Audio Pack
+name: Build Voxify Studio Audio Pack (All Languages)
 
 on:
   workflow_dispatch:
@@ -6,19 +6,19 @@ on:
       scope:
         description: "Umfang (slang | colombia | top1000 | all)"
         required: true
-        default: "colombia"
+        default: "all"
       accents:
         description: "Akzente (Leerzeichen-getrennt)"
         required: true
-        default: "es-CO"
+        default: "es-CO es-ES de-DE en-US en-GB"
       genders:
         description: "Stimmen (f m)"
         required: true
         default: "f m"
       release_tag:
-        description: "Release-Tag für ZIP-Anhang"
+        description: "Release-Tag für Archiv-Anhang"
         required: true
-        default: "audio-pack-latest"
+        default: "audio-pack-all-latest"
 
 permissions:
   contents: write
@@ -38,7 +38,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install --no-cache-dir edge-tts
 
-      - name: Render Studio Audio Pack
+      - name: Render Studio Audio Pack (All Accents)
         run: |
           python build_audio_pack.py \
             --scope "${{ inputs.scope }}" \
@@ -60,5 +60,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ inputs.release_tag }}"
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Voxify Audio Pack ($TAG)" --notes "Automatisch erzeugtes Studio-Audio-Pack"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Voxify Audio Pack ($TAG)" --notes "Automatisch erzeugtes Studio-Audio-Pack (alle Akzente)"
           gh release upload "$TAG" "voxify-audio-${{ inputs.scope }}.tar.gz" --clobber
