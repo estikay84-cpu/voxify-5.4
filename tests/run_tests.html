@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOXIFY v5.4 // Etappen 2–4 — Automatisierte Unit-Tests</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #090d1a; color: #f1f5f9; padding: 24px; line-height: 1.5; }
+    h1 { color: #00f5d4; margin-top: 0; }
+    .summary { padding: 14px 18px; border-radius: 10px; margin-bottom: 18px; font-weight: 700; }
+    .ok { background: rgba(0, 245, 212, 0.14); border: 1px solid #00f5d4; color: #00f5d4; }
+    .fail { background: rgba(255, 77, 109, 0.14); border: 1px solid #ff4d6d; color: #ff4d6d; }
+    .item { padding: 10px 14px; border-radius: 8px; background: #11182c; margin-bottom: 8px; border-left: 4px solid #00f5d4; }
+    .item.bad { border-left-color: #ff4d6d; }
+    .meta { color: #94a3b8; font-size: 0.85rem; }
+    pre { color: #ffb703; margin: 6px 0 0; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>VOXIFY v5.4 // Etappen 2–4 — Unit-Test-Suite</h1>
+  <div id="summary" class="summary">Tests laufen…</div>
+  <div id="list"></div>
+  <script type="module">
+    import { runAllTests } from './unit_tests.mjs';
+    const summaryEl = document.getElementById('summary');
+    const listEl = document.getElementById('list');
+    try {
+      const report = await runAllTests();
+      summaryEl.className = `summary ${report.failed === 0 ? 'ok' : 'fail'}`;
+      summaryEl.textContent = `${report.passed} / ${report.total} Tests bestanden · ${report.failed} fehlgeschlagen`;
+      for (const r of report.results) {
+        const div = document.createElement('div');
+        div.className = `item ${r.ok ? '' : 'bad'}`;
+        div.innerHTML = `<strong>[${r.ok ? 'PASS' : 'FAIL'}]</strong> <span class="meta">[${r.group}]</span> ${r.name} <span class="meta">(${r.ms} ms)</span>${r.error ? `<pre>${r.error}</pre>` : ''}`;
+        listEl.appendChild(div);
+      }
+    } catch (err) {
+      summaryEl.className = 'summary fail';
+      summaryEl.textContent = 'Test-Runner-Fehler (bitte über lokalen HTTP-Server öffnen): ' + err.message;
+    }
+  </script>
+</body>
+</html>

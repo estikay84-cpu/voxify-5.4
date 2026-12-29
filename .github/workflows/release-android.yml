@@ -1,0 +1,87 @@
+name: Build Signed Voxify Release (APK + Play Store AAB)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Release Version Name (z. B. 5.4.0)'
+        required: true
+        default: '5.4.0'
+      version_code:
+        description: 'Monoton steigender Android versionCode (z. B. 50400)'
+        required: true
+        default: '50400'
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Voxify Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install Dependencies & Run Mandatory Test Gate
+        run: |
+          npm install
+          npm test
+
+      - name: Add Capacitor Android, Sync Icons & Patch Signing
+        env:
+          VOXIFY_VERSION_NAME: ${{ github.event.inputs.version_name || '5.4.0' }}
+          VOXIFY_VERSION_CODE: ${{ github.event.inputs.version_code || '50400' }}
+        run: |
+          npm run build:web
+          npx cap add android
+          npm run android:icons
+          npx cap sync android
+          npm run android:sign-patch
+
+      - name: Decode Release Keystore from GitHub Secrets
+        env:
+          VOXIFY_KEYSTORE_BASE64: ${{ secrets.VOXIFY_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$VOXIFY_KEYSTORE_BASE64" ]; then
+            echo "FEHLER: GitHub Secret VOXIFY_KEYSTORE_BASE64 ist nicht gesetzt! Siehe RELEASE_SIGNING_GUIDE.md."
+            exit 1
+          fi
+          echo "$VOXIFY_KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/voxify-release.jks"
+
+      - name: Build Signed Release APK & Play Store AAB
+        working-directory: android
+        env:
+          VOXIFY_KEYSTORE_PATH: ${{ runner.temp }}/voxify-release.jks
+          VOXIFY_KEYSTORE_PASSWORD: ${{ secrets.VOXIFY_KEYSTORE_PASSWORD }}
+          VOXIFY_KEY_ALIAS: ${{ secrets.VOXIFY_KEY_ALIAS }}
+          VOXIFY_KEY_PASSWORD: ${{ secrets.VOXIFY_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease
+
+      - name: Clean Temporary Keystore
+        if: always()
+        run: rm -f "${{ runner.temp }}/voxify-release.jks"
+
+      - name: Upload Signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Voxify-v5.4-signed-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload Google Play Store Bundle (.aab)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Voxify-v5.4-playstore-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab

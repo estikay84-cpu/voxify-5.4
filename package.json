@@ -1,0 +1,32 @@
+{
+  "name": "voxify-polyglot",
+  "version": "5.4.0",
+  "description": "Voxify — Offline-First Polyglot Sprach-App (DE / EN / ES) mit FSRS, 6-Achsen-Grammatik, Audio v6, Studio-Dashboard & Live-API Quality Gate",
+  "scripts": {
+    "test": "node tests/unit_tests.mjs",
+    "android:icons": "node scripts/sync_android_icons.mjs",
+    "cap:android": "npm run build:web && npx cap add android && npm run android:icons && npx cap sync android && npx cap open android",
+    "cap:sync": "npm run build:web && npm run android:icons && npx cap sync",
+    "cap:ios": "npm run build:web && npx cap add ios && npx cap sync ios && npx cap open ios",
+    "android:sign-patch": "node scripts/patch_android_signing.mjs",
+    "build:web": "node scripts/prepare_dist.mjs",
+    "mobile:test": "python start_mobile_test.py",
+    "audio:colombia": "python build_audio_pack.py --scope colombia --accents es-CO --genders f m",
+    "desktop:dev": "npm run build:web && npx tauri dev",
+    "desktop:build": "npm run build:web && npx tauri build"
+  },
+  "dependencies": {
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/haptics": "^6.0.0",
+    "@capacitor/splash-screen": "^6.0.2",
+    "@capacitor/status-bar": "^6.0.1",
+    "@capacitor-community/text-to-speech": "^5.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/cli": "^6.1.0",
+    "@capacitor/ios": "^6.1.0",
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}

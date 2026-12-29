@@ -1,0 +1,23 @@
+VOXIFY // Polyglot AI v5.4 (Colombia Pro + Signed Android Release)
+==================================================================
+
+NEU IN v5.4:
+1. KOLUMBIEN PRO SPRACH- & AUDIO-PAKET (es-CO):
+   - 120 authentische Kolumbien-Spanien-Dialektpaare mit Regionen-Tags
+     (Bogotá/Rolo, Medellín/Paisa, Costa Caribe, Cali/Valle, Nacional)
+   - 720 Slang-Karten (+40 neue es-CO Alltagskarten: quiubo, sumercé, corrientazo, ñapa, guayabo, rosca, etc.)
+   - 14 ES-Stories (+4 neue Kolumbien-Stories), 6 ES-Dialoge (+2 Kolumbien-Dialoge),
+     6 ES-Briefings (+2 Kultur/Voseo-Briefings) & 50 ES-Shadowing-Sätze (+20 es-CO Prosodie-Sätze)
+   - Neuer Tab „🇨🇴 Kolumbien Pro“ in Arcade: Region-Filter-Quiz + Live-Register-Scanner (Voseo, Sumercé, ¿Me regala?)
+   - Dedizierter Kolumbien-Audio-Pack-Builder (Salomé ♀ & Gonzalo ♂ in 20 kbps Opus):
+     python build_audio_pack.py --scope colombia --accents es-CO --genders f m
+
+2. SIGNIERTER RELEASE- & PLAY-STORE-WORKFLOW:
+   - .github/workflows/release-android.yml baut nach Pflicht-Test-Gate signierte .apk + Play-Store-.aab
+   - 1-Klick-Keystore-Skripte unter scripts/create_release_keystore.sh (Mac/Linux) & .ps1 (Windows)
+   - Vollständige 5-Minuten-Anleitung in RELEASE_SIGNING_GUIDE.md
+
+SCHNELLSTART (30 SEKUNDEN):
+  python3 -m http.server 8080
+  App:   http://localhost:8080/
+  Tests: http://localhost:8080/tests/run_tests.html  (oder: npm test)

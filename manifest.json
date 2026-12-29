@@ -1,0 +1,31 @@
+{
+  "name": "Voxify — Polyglot AI v5.4 (Colombia Pro)",
+  "short_name": "Voxify",
+  "description": "Offline-First Sprach-App (DE / EN / ES) mit FSRS, 3-Stufen-Härtung, 6-Achsen-Grammatik, Audio v6, Studio-Dashboard & Live-API Quality Gate.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d1a",
+  "theme_color": "#090d1a",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

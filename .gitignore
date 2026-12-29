@@ -1,0 +1,11 @@
+node_modules/
+android/
+ios/
+*.jks
+*.keystore
+*.p12
+.DS_Store
+Thumbs.db
+
+dist/
+src-tauri/target/

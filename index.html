@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="neon">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Voxify v5.4 — Offline-First Sprach-App (DE / EN / ES) mit FSRS, 3-Stufen-Härtung, 6-Achsen-Grammatik, Audio v6, Studio-Dashboard & Live-API Strict Quality Gate." />
+  <title>VOXIFY // Polyglot AI v5.4</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon-180.png" />
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="Voxify Logo" class="brand-logo" />
+        <div>
+          <h1>VOXIFY // POLYGLOT AI v5.4 · COLOMBIA PRO</h1>
+          <div id="boot-summary" class="brand-sub">Lade Offline-Datenbasis…</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <span id="conn-badge" class="status-badge offline">Flugmodus · 100% Offline</span>
+        <select id="sel-target-lang" title="Zielsprache">
+          <option value="es" selected>Ziel: 🇪🇸/🇨🇴 ES</option>
+          <option value="en">Ziel: 🇺🇸/🇬🇧 EN</option>
+          <option value="de">Ziel: 🇩🇪 DE</option>
+        </select>
+        <select id="sel-accent" title="Audio-Akzent"></select>
+        <button id="btn-gender" title="Sprecher-Geschlecht">♀ Stimme</button>
+        <button id="btn-theme" title="Theme wechseln">🎨 Neon</button>
+        <select id="sel-ui-lang" title="App-Sprache">
+          <option value="de" selected>UI: DE</option>
+          <option value="en">UI: EN</option>
+          <option value="es">UI: ES</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Navigation (7 Arbeitsbereiche) -->
+    <nav class="nav-tabs" aria-label="Hauptnavigation">
+      <button class="nav-tab active" data-tab="study">⚡ Lernen</button>
+      <button class="nav-tab" data-tab="grammar">🧬 Grammatik</button>
+      <button class="nav-tab" data-tab="arcade">🎮 Arcade</button>
+      <button class="nav-tab" data-tab="studio">🎛️ Studio</button>
+      <button class="nav-tab" data-tab="heatmap">🔥 Heatmap</button>
+      <button class="nav-tab" data-tab="capture">➕ Wortfang</button>
+      <button class="nav-tab" data-tab="online">🌐 Online</button>
+    </nav>
+
+    <!-- TAB 1: FSRS & 3-Stufen-Härtung -->
+    <section id="panel-study" class="panel active">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2>FSRS-Session &amp; 3-Stufen-Härtung</h2>
+          <div id="study-meta" class="muted"></div>
+        </div>
+        <div id="stage-bar" class="stage-bar"></div>
+        <div id="study-stage-box">Lade Karte…</div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 6-Achsen-Grammatik & ha-BLÓ -->
+    <section id="panel-grammar" class="panel">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2>6-Achsen-Grammatik-Engine</h2>
+          <select id="sel-grammar-axis"></select>
+        </div>
+        <div id="grammar-drill-box"></div>
+      </div>
+
+      <div class="card">
+        <h3>🎯 Deterministischer Spanisch-Betonungs-Explorer (ha-BLÓ)</h3>
+        <input id="stress-explorer-input" type="text" value="habló · el teléfono · país · construir" style="width:100%; margin-bottom:10px;" />
+        <div id="stress-explorer-out"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Arcade, Wordox, Slang, Stories, Shadowing & Dialoge -->
+    <section id="panel-arcade" class="panel">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:14px;">
+          <div class="row">
+            <button class="primary" data-arcade="wordox">⚔️ Wordox-Duell</button>
+            <button data-arcade="slang">🔥 Slang-Arcade</button>
+            <button data-arcade="stories">📖 Stories</button>
+            <button data-arcade="shadowing">🎙️ Shadowing</button>
+            <button data-arcade="dialogue">💬 Dialoge</button>
+            <button class="secondary" data-arcade="colombia">🇨🇴 Kolumbien Pro</button>
+          </div>
+          <button id="btn-wakelock" class="ghost" title="Display während Audio-Training wach halten">💡 Wach halten: AUS</button>
+        </div>
+        <div id="arcade-content"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 🎛️ Studio-Dashboard (Eigene Decks, 15.680-Wort-Suche, Anki CSV/TSV & Backup Restore) -->
+    <section id="panel-studio" class="panel">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2>🎛️ Studio: Eigene Decks &amp; Anki-Import/Export</h2>
+          <span id="studio-storage-badge" class="tag">Speicher: prüfe…</span>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <input id="studio-deck-name" type="text" placeholder="Neues Deck (z. B. Kolumbien-Reise, Business ES)…" style="flex:1; min-width:200px;" />
+          <select id="studio-deck-lang">
+            <option value="es">Ziel: ES</option>
+            <option value="en">Ziel: EN</option>
+            <option value="de">Ziel: DE</option>
+          </select>
+          <button id="btn-create-deck" class="primary">+ Deck anlegen</button>
+        </div>
+        <div id="studio-decks-list"></div>
+
+        <div id="studio-deck-editor" style="margin-top:12px;"></div>
+        <input id="file-import-deck" type="file" accept=".csv,.tsv,.txt,.json" class="hidden-input" />
+      </div>
+
+      <div class="card">
+        <h3>🔎 Wörterbuch-Explorer (15.720 Einträge sofort offline durchsuchbar)</h3>
+        <div class="row" style="margin-bottom:10px;">
+          <input id="studio-search-q" type="search" placeholder="Wort suchen (DE / EN / ES)…" style="flex:1; min-width:180px;" />
+          <select id="studio-search-pos">
+            <option value="">Alle Wortarten</option>
+            <option value="n">Nomen (n)</option>
+            <option value="v">Verben (v)</option>
+            <option value="adj">Adjektive (adj)</option>
+            <option value="chunk">Chunks / Slang</option>
+          </select>
+          <select id="studio-search-domain"></select>
+        </div>
+        <div id="studio-search-results"></div>
+      </div>
+
+      <div class="card">
+        <h3>💾 Vollständiges Dual-Slot-Backup (FNV-1a Checksumme)</h3>
+        <p class="muted">Exportiere deinen gesamten Lernstand (FSRS, Heatmap, Wortfang, eigene Decks &amp; Online-Quarantäne) oder stelle ein Backup geräteübergreifend wieder her.</p>
+        <div class="row">
+          <button id="btn-studio-export-backup" class="primary">⬇️ Backup exportieren (.json)</button>
+          <button id="btn-studio-import-backup" class="secondary">⬆️ Backup wiederherstellen (.json)</button>
+          <input id="file-import-backup" type="file" accept=".json" class="hidden-input" />
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Fehler-Heatmap & Dual-Slot-Speicher -->
+    <section id="panel-heatmap" class="panel">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:12px;">
+          <h2>🔥 Lokale Fehler-Heatmap &amp; Speicher-Integrität</h2>
+          <div class="row">
+            <button id="btn-export-backup" class="primary">💾 Backup exportieren</button>
+            <button id="btn-import-backup-hm" class="ghost">⬆️ Import</button>
+          </div>
+        </div>
+        <div id="heatmap-body"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: + Wortfang -->
+    <section id="panel-capture" class="panel">
+      <div class="card">
+        <h2>➕ Field-Capture (Wortfang)</h2>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <input id="cap-term" type="text" placeholder="Neues Wort / Phrase (z. B. ¡Qué bacano!)" />
+          <select id="cap-lang">
+            <option value="es">Spanisch (ES)</option>
+            <option value="en">Englisch (EN)</option>
+            <option value="de">Deutsch (DE)</option>
+          </select>
+          <input id="cap-trans" type="text" placeholder="Übersetzung / Bedeutung" />
+          <input id="cap-ctx" type="text" placeholder="Kontextsatz (optional)" />
+        </div>
+        <button id="btn-add-capture" class="primary">+ Im Wortfang sichern</button>
+      </div>
+      <div id="capture-list"></div>
+    </section>
+
+    <!-- TAB 7: 🌐 Online dazulernen (Live-APIs: Wiktionary + Gemini + Custom + Strict Quality Gate 85/92) -->
+    <section id="panel-online" class="panel">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2>🌐 Online dazulernen (Live-APIs &amp; 6-Stufen Quality Gate)</h2>
+          <button id="online-optin-toggle">✈️ Online-Opt-In: AUS</button>
+        </div>
+        <p class="muted">Offline-First aktiv: Externe Requests sind standardmäßig gesperrt. Alle Live-Treffer aus <strong>Wiktionary</strong>, <strong>Gemini</strong> oder eigenem Endpoint durchlaufen die 6 Quality Gates (≥ 85 Quarantäne, ≥ 92 Verified, Hard-Blocker gegen Duplikate, False Friends &amp; XSS) und landen isoliert in <code>learned_online</code>.</p>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <select id="online-provider">
+            <option value="demo">🧪 Demo-Gate-Test (Kuratierter Feed, offline-testbar)</option>
+            <option value="wiktionary">📚 Wiktionary Live-API (0 € · kein Key nötig)</option>
+            <option value="gemini">✨ Gemini Live-API (Eigener API-Key, lokal gespeichert)</option>
+            <option value="custom">🔗 Eigener JSON-Endpoint</option>
+          </select>
+          <input id="online-topic" type="text" value="travel" placeholder="Thema (z. B. Kaffee, Business) oder Wiktionary-Begriffe (kommagetrennt)…" />
+        </div>
+
+        <div id="online-gemini-box" style="display:none; margin-bottom:10px;">
+          <div class="row">
+            <input id="online-gemini-key" type="password" placeholder="Gemini API-Key (AIza…) — bleibt 100 % lokal auf deinem Gerät" style="flex:1; min-width:220px;" />
+            <select id="online-gemini-model">
+              <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+            </select>
+          </div>
+          <div class="key-note">🔒 Dein Key wird nur lokal im Dual-Slot-Speicher gesichert und ausschließlich direkt an Google Gemini gesendet.</div>
+        </div>
+
+        <div id="online-custom-box" style="display:none; margin-bottom:10px;">
+          <input id="online-endpoint" type="url" placeholder="https://dein-server.de/api/voxify-words" style="width:100%;" />
+        </div>
+
+        <div class="row" style="margin-bottom:12px;">
+          <button id="btn-run-online-sync" class="primary">🌐 Live-Sync starten</button>
+        </div>
+
+        <div id="online-stats" class="row" style="margin-bottom:12px;"></div>
+        <div id="online-quarantine-list"></div>
+        <h3 style="margin-top:16px;">📜 Revisionssicheres Transparenz-Protokoll (FNV-1a Hash-Chain)</h3>
+        <div id="online-protocol-log" class="mono-log"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./js/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="48%" r="58%">
+      <stop offset="0%" stop-color="#192348"/>
+      <stop offset="55%" stop-color="#0d1328"/>
+      <stop offset="100%" stop-color="#090d1a"/>
+    </radialGradient>
+    <linearGradient id="cyanFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5d4" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#0088ff" stop-opacity="0.14"/>
+    </linearGradient>
+    <linearGradient id="cyanStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5fffe8"/>
+      <stop offset="100%" stop-color="#00d2ff"/>
+    </linearGradient>
+    <linearGradient id="pinkFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff2e93" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#8b1eff" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="pinkStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff66b2"/>
+      <stop offset="100%" stop-color="#ff2e93"/>
+    </linearGradient>
+    <linearGradient id="goldWave" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffd166"/>
+      <stop offset="50%" stop-color="#ffb703"/>
+      <stop offset="100%" stop-color="#ff9f1c"/>
+    </linearGradient>
+    <filter id="glowCyan" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowGold" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" fill="url(#bgGlow)"/>
+  <g filter="url(#glowCyan)">
+    <path d="M214 128 C144 128 98 175 98 238 C98 269 110 296 131 315 L118 358 C116 364 122 369 128 366 L172 344 C185 349 199 351 214 351 C284 351 330 304 330 238 C330 175 284 128 214 128 Z"
+          fill="url(#cyanFill)" stroke="url(#cyanStroke)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M138 196 C152 162 184 146 218 148" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g filter="url(#glowCyan)">
+    <path d="M298 158 C368 158 414 205 414 268 C414 299 402 326 381 345 L394 388 C396 394 390 399 384 396 L340 374 C327 379 313 381 298 381 C228 381 182 334 182 268 C182 205 228 158 298 158 Z"
+          fill="url(#pinkFill)" stroke="url(#pinkStroke)" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M374 226 C362 192 330 176 296 178" fill="none" stroke="#ffffff" stroke-opacity="0.28" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g filter="url(#glowGold)" stroke="url(#goldWave)" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <line x1="126" y1="256" x2="140" y2="256" stroke-width="7"/>
+    <line x1="152" y1="238" x2="152" y2="274" stroke-width="8"/>
+    <line x1="168" y1="224" x2="168" y2="288" stroke-width="8"/>
+    <line x1="184" y1="212" x2="184" y2="300" stroke-width="8"/>
+    <path d="M198 256 C206 256 212 214 222 214 C232 214 244 314 256 314 C268 314 282 198 294 198 C304 198 310 256 318 256" stroke-width="14"/>
+    <path d="M198 256 C206 256 212 214 222 214 C232 214 244 314 256 314 C268 314 282 198 294 198 C304 198 310 256 318 256" stroke="#fff3c4" stroke-width="4" stroke-opacity="0.85"/>
+    <line x1="332" y1="216" x2="332" y2="296" stroke-width="8"/>
+    <line x1="348" y1="228" x2="348" y2="284" stroke-width="8"/>
+    <line x1="364" y1="242" x2="364" y2="270" stroke-width="8"/>
+    <line x1="376" y1="256" x2="388" y2="256" stroke-width="7"/>
+  </g>
+</svg>
