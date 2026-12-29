@@ -5,6 +5,9 @@ on:
   push:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -23,6 +26,59 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Download & Merge Audio Packs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p packs/es packs/de audio
+          gh release download audio-pack-latest \
+            -R "${{ github.repository }}" \
+            -p "voxify-audio-colombia.tar.gz" \
+            -D packs/es
+          gh release download audio-pack-de-5000 \
+            -R "${{ github.repository }}" \
+            -p "voxify-audio-de-5000.tar.gz" \
+            -D packs/de
+
+          tar -xzf packs/es/voxify-audio-colombia.tar.gz -C packs/es
+          tar -xzf packs/de/voxify-audio-de-5000.tar.gz -C packs/de
+
+          cp -r packs/es/audio/* audio/ 2>/dev/null || cp -r packs/es/* audio/
+          cp -r packs/de/audio/* audio/ 2>/dev/null || cp -r packs/de/* audio/
+
+          python3 - <<'EOF'
+          import json
+          import pathlib
+
+          def find_manifest(base: str):
+              root = pathlib.Path(base)
+              for candidate in [root / "audio" / "manifest.json", root / "manifest.json"]:
+                  if candidate.exists():
+                      return json.loads(candidate.read_text(encoding="utf-8"))
+              raise FileNotFoundError(f"Keine manifest.json in {base} gefunden")
+
+          def merge(a, b):
+              if isinstance(a, dict) and isinstance(b, dict):
+                  out = dict(a)
+                  for k, v in b.items():
+                      out[k] = merge(out[k], v) if k in out else v
+                  return out
+              if isinstance(a, list) and isinstance(b, list):
+                  seen = {json.dumps(x, sort_keys=True, ensure_ascii=False) for x in a}
+                  return a + [x for x in b if json.dumps(x, sort_keys=True, ensure_ascii=False) not in seen]
+              return b
+
+          es_data = find_manifest("packs/es")
+          de_data = find_manifest("packs/de")
+          merged = merge(es_data, de_data)
+
+          out_path = pathlib.Path("audio/manifest.json")
+          out_path.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(f"Fertig: {out_path} ({out_path.stat().st_size} Bytes)")
+          EOF
+
+          python3 -m json.tool audio/manifest.json > /dev/null
+
       - name: Install Dependencies & Run Unit Tests
         run: |
           npm install
@@ -34,6 +90,11 @@ jobs:
           npx cap add android
           npm run android:icons
           npx cap sync android
+
+      - name: Include Audio Assets in Capacitor Android APK
+        run: |
+          mkdir -p android/app/src/main/assets/public/audio
+          cp -r audio/* android/app/src/main/assets/public/audio/
 
       - name: Build Debug APK
         working-directory: android
