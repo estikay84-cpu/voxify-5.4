@@ -1,0 +1,64 @@
+name: Build Voxify Studio Audio Pack
+
+on:
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "Umfang (slang | colombia | top1000 | all)"
+        required: true
+        default: "colombia"
+      accents:
+        description: "Akzente (Leerzeichen-getrennt)"
+        required: true
+        default: "es-CO"
+      genders:
+        description: "Stimmen (f m)"
+        required: true
+        default: "f m"
+      release_tag:
+        description: "Release-Tag für ZIP-Anhang"
+        required: true
+        default: "audio-pack-latest"
+
+permissions:
+  contents: write
+
+jobs:
+  build-audio:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install edge-tts and ffmpeg
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir edge-tts
+
+      - name: Render Studio Audio Pack
+        run: |
+          python build_audio_pack.py \
+            --scope "${{ inputs.scope }}" \
+            --accents ${{ inputs.accents }} \
+            --genders ${{ inputs.genders }}
+          test -f audio/manifest.json
+
+      - name: Pack audio archive
+        run: tar -czf voxify-audio-${{ inputs.scope }}.tar.gz audio/
+
+      - name: Upload Artifact (Fallback)
+        uses: actions/upload-artifact@v4
+        with:
+          name: voxify-audio-${{ inputs.scope }}
+          path: voxify-audio-${{ inputs.scope }}.tar.gz
+
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Voxify Audio Pack ($TAG)" --notes "Automatisch erzeugtes Studio-Audio-Pack"
+          gh release upload "$TAG" "voxify-audio-${{ inputs.scope }}.tar.gz" --clobber
