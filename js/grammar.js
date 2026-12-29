@@ -753,7 +753,7 @@ export class VelozGrammarEngine {
         hint: 'Kolumbianischer Voseo erkannt (z. B. vos sabés, vení, mirá) — typisch & herzlich in Antioquia (Medellín) und Valle del Cauca (Cali). Betonung liegt auf der letzten Silbe!'
       },
       {
-        re: /\bsumerc[eé]\b/i,
+        re: /(?:^|[^\p{L}])sumerc[eé](?=$|[^\p{L}])/i,
         rule: 'es_co_sumerce',
         region: 'Bogotá / Boyacá',
         hint: '„Sumercé“ (von „su merced“) ist eine extrem herzliche und respektvolle Anrede im kolumbianischen Hochland (verbindet sich mit 3. Person Singular).'
