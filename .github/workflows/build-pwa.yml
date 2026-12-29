@@ -1,0 +1,96 @@
+name: Build Voxify PWA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-pwa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Voxify Repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Download & Merge Audio Packs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p packs/es packs/de audio
+          gh release download audio-pack-latest \
+            -R "${{ github.repository }}" \
+            -p "voxify-audio-colombia.tar.gz" \
+            -D packs/es
+          gh release download audio-pack-de-5000 \
+            -R "${{ github.repository }}" \
+            -p "voxify-audio-de-5000.tar.gz" \
+            -D packs/de
+
+          tar -xzf packs/es/voxify-audio-colombia.tar.gz -C packs/es
+          tar -xzf packs/de/voxify-audio-de-5000.tar.gz -C packs/de
+
+          cp -r packs/es/audio/* audio/ 2>/dev/null || cp -r packs/es/* audio/
+          cp -r packs/de/audio/* audio/ 2>/dev/null || cp -r packs/de/* audio/
+
+          python3 - <<'EOF'
+          import json
+          import pathlib
+
+          def find_manifest(base: str):
+              root = pathlib.Path(base)
+              for candidate in [root / "audio" / "manifest.json", root / "manifest.json"]:
+                  if candidate.exists():
+                      return json.loads(candidate.read_text(encoding="utf-8"))
+              raise FileNotFoundError(f"Keine manifest.json in {base} gefunden")
+
+          def merge(a, b):
+              if isinstance(a, dict) and isinstance(b, dict):
+                  out = dict(a)
+                  for k, v in b.items():
+                      out[k] = merge(out[k], v) if k in out else v
+                  return out
+              if isinstance(a, list) and isinstance(b, list):
+                  seen = {json.dumps(x, sort_keys=True, ensure_ascii=False) for x in a}
+                  return a + [x for x in b if json.dumps(x, sort_keys=True, ensure_ascii=False) not in seen]
+              return b
+
+          es_data = find_manifest("packs/es")
+          de_data = find_manifest("packs/de")
+          merged = merge(es_data, de_data)
+
+          out_path = pathlib.Path("audio/manifest.json")
+          out_path.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(f"Fertig: {out_path} ({out_path.stat().st_size} Bytes)")
+          EOF
+
+          python3 -m json.tool audio/manifest.json > /dev/null
+
+      - name: Install Dependencies & Build Web PWA
+        run: |
+          npm install
+          npm run build:web
+
+      - name: Include Audio Assets in PWA Build
+        run: |
+          WEB_DIR="dist"
+          if [ ! -d "$WEB_DIR" ] && [ -d "www" ]; then WEB_DIR="www"; fi
+          if [ ! -d "$WEB_DIR" ] && [ -d "build" ]; then WEB_DIR="build"; fi
+          echo "Zielordner für PWA-Assets: $WEB_DIR"
+          mkdir -p "$WEB_DIR/audio"
+          cp -r audio/* "$WEB_DIR/audio/"
+          echo "WEB_DIR=$WEB_DIR" >> $GITHUB_ENV
+
+      - name: Upload Voxify-Web-PWA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Voxify-Web-PWA
+          path: ${{ env.WEB_DIR }}/
