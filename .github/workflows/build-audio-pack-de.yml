@@ -1,0 +1,185 @@
+name: Build Voxify Studio Audio Pack (DE Bounded)
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Max. Anzahl deutscher Einträge (realistisch für CI, z. B. 2000)"
+        required: true
+        default: "2000"
+      genders:
+        description: "Stimmen (f m)"
+        required: true
+        default: "f m"
+      concurrency:
+        description: "Parallele Renders (z. B. 4 bis 6)"
+        required: true
+        default: "4"
+      release_tag:
+        description: "Release-Tag für Archiv-Anhang"
+        required: true
+        default: "audio-pack-de-2000"
+
+permissions:
+  contents: write
+
+jobs:
+  build-de-audio:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install edge-tts and ffmpeg
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir edge-tts
+
+      - name: Render bounded DE Studio Audio Pack (max 2000 entries)
+        env:
+          VOXIFY_LIMIT: "${{ inputs.limit }}"
+          VOXIFY_GENDERS: "${{ inputs.genders }}"
+          VOXIFY_CONCURRENCY: "${{ inputs.concurrency }}"
+        run: |
+          python - <<'PY'
+          import asyncio, json, os, re, subprocess, sys
+          from pathlib import Path
+          import edge_tts
+
+          limit = max(1, int(os.environ.get("VOXIFY_LIMIT", "2000")))
+          genders = [g for g in os.environ.get("VOXIFY_GENDERS", "f m").split() if g in ("f", "m")] or ["f", "m"]
+          concurrency = max(1, min(8, int(os.environ.get("VOXIFY_CONCURRENCY", "4"))))
+
+          root = Path(".")
+          data_dir = root / "data"
+          audio_dir = root / "audio"
+          manifest_path = audio_dir / "manifest.json"
+          use_opus = subprocess.run(["ffmpeg", "-version"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+
+          manifest = {"format": "opus" if use_opus else "mp3", "files": {}}
+          if manifest_path.exists():
+              try:
+                  loaded = json.loads(manifest_path.read_text(encoding="utf-8"))
+                  if isinstance(loaded, dict) and isinstance(loaded.get("files"), dict):
+                      manifest["files"].update(loaded["files"])
+              except Exception:
+                  pass
+
+          # Reuse exact hash formula from build_audio_pack.py if present
+          sys.path.insert(0, str(root))
+          try:
+              import build_audio_pack as bap
+              voices = bap.VOICES.get("de-DE", {"f": "de-DE-KatjaNeural", "m": "de-DE-ConradNeural"})
+              audio_hash = bap.audio_hash
+              sanitize_tts = bap.sanitize_tts
+          except Exception:
+              import hashlib
+              voices = {"f": "de-DE-KatjaNeural", "m": "de-DE-ConradNeural"}
+              audio_hash = lambda t, a, g: hashlib.sha1(f"{a}|{g}|{t.strip().lower()}".encode("utf-8")).hexdigest()[:14]
+              sanitize_tts = lambda t, l: re.sub(r"\s+", " ", re.sub(r"\([^)]*\)", "", t or "").split("/")[0]).strip()
+
+          texts = []
+          seen = set()
+          def add_text(val):
+              s = sanitize_tts(str(val or ""), "de")
+              if s and s not in seen and len(texts) < limit:
+                  seen.add(s)
+                  texts.append(s)
+
+          slang_p = data_dir / "slang_memes_v2.json"
+          if slang_p.exists():
+              slang = json.loads(slang_p.read_text(encoding="utf-8"))
+              for w in slang.get("words", []):
+                  add_text(w.get("de", ""))
+                  if w.get("ex") and w.get("exLang") == "de":
+                      add_text(w.get("ex", ""))
+
+          stories_p = data_dir / "offline_stories_dialogues_v2.json"
+          if stories_p.exists():
+              st = json.loads(stories_p.read_text(encoding="utf-8"))
+              for sh in st.get("shadowing", {}).get("de", []):
+                  add_text(sh.get("t", ""))
+              for story in st.get("stories", {}).get("de", []):
+                  for sent in story.get("sentences", []):
+                      add_text(sent.get("t", ""))
+
+          de_p = data_dir / "german_top5000_v3.json"
+          if de_p.exists():
+              de_d = json.loads(de_p.read_text(encoding="utf-8"))
+              for w in de_d.get("words", []):
+                  add_text(w.get("de", ""))
+                  if w.get("ex") and w.get("exLang") == "de":
+                      add_text(w.get("ex", ""))
+                  if len(texts) >= limit:
+                      break
+
+          print(f"[de-DE] Rendere {len(texts)} Einträge x {len(genders)} Stimmen (limit={limit}, opus={use_opus})")
+          sem = asyncio.Semaphore(concurrency)
+
+          async def render_one(text, g):
+              h = audio_hash(text, "de-DE", g)
+              ext = "opus" if use_opus else "mp3"
+              out_file = audio_dir / "de-DE" / g / f"{h}.{ext}"
+              rel = str(out_file.relative_to(audio_dir.parent)).replace("\\", "/")
+              if out_file.exists() and out_file.stat().st_size > 200:
+                  return h, rel
+              out_file.parent.mkdir(parents=True, exist_ok=True)
+              tmp_mp3 = out_file.with_suffix(".tmp.mp3")
+              voice = voices.get(g, "de-DE-KatjaNeural")
+              async with sem:
+                  for attempt in range(2):
+                      try:
+                          await edge_tts.Communicate(text, voice).save(str(tmp_mp3))
+                          if use_opus:
+                              subprocess.run(
+                                  ["ffmpeg", "-y", "-loglevel", "error", "-i", str(tmp_mp3), "-c:a", "libopus", "-b:a", "20k", "-vbr", "on", "-application", "voip", str(out_file)],
+                                  check=True
+                              )
+                              tmp_mp3.unlink(missing_ok=True)
+                          else:
+                              tmp_mp3.rename(out_file)
+                          return h, rel
+                      except Exception:
+                          tmp_mp3.unlink(missing_ok=True)
+                          if attempt == 0:
+                              await asyncio.sleep(0.5)
+              return None, None
+
+          async def run_all():
+              for g in genders:
+                  tasks = [render_one(t, g) for t in texts]
+                  done = 0
+                  for fut in asyncio.as_completed(tasks):
+                      h, rel = await fut
+                      if h and rel:
+                          manifest["files"][h] = rel
+                      done += 1
+                      if done % 250 == 0 or done == len(tasks):
+                          print(f"  de-DE/{g}: {done}/{len(tasks)}")
+
+          asyncio.run(run_all())
+          audio_dir.mkdir(parents=True, exist_ok=True)
+          manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+          print(f"FERTIG! {len(manifest['files'])} Einträge in audio/manifest.json")
+          PY
+
+      - name: Pack DE audio archive
+        run: tar -czf voxify-audio-de-${{ inputs.limit }}.tar.gz audio/
+
+      - name: Upload Artifact (Fallback)
+        uses: actions/upload-artifact@v4
+        with:
+          name: voxify-audio-de-${{ inputs.limit }}
+          path: voxify-audio-de-${{ inputs.limit }}.tar.gz
+
+      - name: Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "Voxify DE Audio Pack ($TAG)" --notes "Automatisch erzeugtes deutsches Studio-Audio-Pack (begrenzt für CI)"
+          gh release upload "$TAG" "voxify-audio-de-${{ inputs.limit }}.tar.gz" --clobber
